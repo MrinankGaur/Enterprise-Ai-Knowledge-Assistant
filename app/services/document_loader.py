@@ -1,12 +1,19 @@
+
 from pathlib import Path
 
-from langchain_community.document_loaders import PyPDFLoader
+from langchain_community.document_loaders import (
+    PyPDFLoader,
+    TextLoader,
+    CSVLoader,
+    Docx2txtLoader,
+    JSONLoader,
+)
 from langchain_core.documents import Document
 
 
-def load_pdf(file_path: str) -> list[Document]:
+def document_loader(file_path: str) -> list[Document]:
     """
-    Load a PDF and extract its text page by page.
+    Load a supported document and extract its content.
     """
 
     path = Path(file_path)
@@ -14,11 +21,29 @@ def load_pdf(file_path: str) -> list[Document]:
     if not path.exists():
         raise FileNotFoundError(f"File not found: {file_path}")
 
-    if path.suffix.lower() != ".pdf":
-        raise ValueError("Only PDF files are supported")
+    match path.suffix.lower():
+        case ".pdf":
+            loader = PyPDFLoader(str(path))
 
-    loader = PyPDFLoader(str(path))
+        case ".txt":
+            loader = TextLoader(str(path), encoding="utf-8")
 
-    documents = loader.load()
+        case ".csv":
+            loader = CSVLoader(str(path), encoding="utf-8")
 
-    return documents
+        case ".docx":
+            loader = Docx2txtLoader(str(path))
+
+        case ".json":
+            loader = JSONLoader(
+                file_path=str(path),
+                jq_schema=".",
+                text_content=False,
+            )
+
+        case _:
+            raise ValueError(
+                f"Unsupported file type: {path.suffix}"
+            )
+
+    return loader.load()

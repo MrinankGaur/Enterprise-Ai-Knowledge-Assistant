@@ -31,3 +31,5 @@ python-dotenv
 # Document processing
 pypdf
 docx2txt
+
+jq

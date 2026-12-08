@@ -1,0 +1,74 @@
+
+from pathlib import Path
+from uuid import uuid4, uuid5, NAMESPACE_URL
+import time
+
+from app.services.document_loader import document_loader
+from app.services.text_splitter import split_documents
+from app.rag.vector_store import get_vector_store
+
+
+def ingest_document(
+    file_path: str,
+    document_id: str | None = None
+) -> dict:
+
+    start = time.perf_counter()
+
+    path = Path(file_path)
+
+    if not path.exists():
+        raise FileNotFoundError(file_path)
+
+    if document_id is None:
+        document_id = str(uuid4())
+
+    # Load document
+    t1 = time.perf_counter()
+    documents = document_loader(str(path))
+    print(f"Document loading: {time.perf_counter() - t1:.2f}s")
+
+    if not documents:
+        raise ValueError("Document contains no extractable text")
+
+    # Split documents
+    t2 = time.perf_counter()
+    chunks = split_documents(documents)
+    print(f"Text splitting: {time.perf_counter() - t2:.2f}s")
+
+    if not chunks:
+        raise ValueError("No chunks generated")
+
+    # Add metadata
+    for chunk in chunks:
+        chunk.metadata["document_id"] = document_id
+        chunk.metadata["filename"] = path.name
+        chunk.metadata["file_type"] = path.suffix.lower().lstrip(".")
+
+    chunk_ids = [
+        str(uuid5(NAMESPACE_URL, f"{document_id}:{i}"))
+        for i in range(len(chunks))
+    ]
+
+    # Initialize vector store
+    t3 = time.perf_counter()
+    vector_store = get_vector_store()
+    print(f"Vector store initialization: {time.perf_counter() - t3:.2f}s")
+
+    # Index documents
+    t4 = time.perf_counter()
+
+    vector_store.delete(where={"document_id": document_id})
+    vector_store.add_documents(chunks, ids=chunk_ids)
+
+    print(f"Embedding + storage: {time.perf_counter() - t4:.2f}s")
+    print(f"Total time: {time.perf_counter() - start:.2f}s")
+
+    return {
+        "document_id": document_id,
+        "filename": path.name,
+        "file_type": path.suffix.lower().lstrip("."),
+        "total_documents": len(documents),
+        "total_chunks": len(chunks),
+        "status": "indexed"
+    }
