@@ -6,6 +6,10 @@ import time
 from app.services.document_loader import document_loader
 from app.services.text_splitter import split_documents
 from app.rag.vector_store import get_vector_store
+from app.services.document_manager import (
+    calculate_file_hash,
+    find_existing_document,
+)
 
 
 def ingest_document(
@@ -19,6 +23,20 @@ def ingest_document(
 
     if not path.exists():
         raise FileNotFoundError(file_path)
+
+    # Calculate file hash
+    file_hash = calculate_file_hash(str(path))
+
+    # Check for duplicate
+    existing_document = find_existing_document(file_hash)
+
+    if existing_document:
+        print(f"Duplicate check: {time.perf_counter() - start:.2f}s")
+        return {
+            **existing_document,
+            "status": "already_indexed",
+            "duplicate": True
+        }
 
     if document_id is None:
         document_id = str(uuid4())
@@ -44,6 +62,7 @@ def ingest_document(
         chunk.metadata["document_id"] = document_id
         chunk.metadata["filename"] = path.name
         chunk.metadata["file_type"] = path.suffix.lower().lstrip(".")
+        chunk.metadata["file_hash"] = file_hash
 
     chunk_ids = [
         str(uuid5(NAMESPACE_URL, f"{document_id}:{i}"))
@@ -70,5 +89,7 @@ def ingest_document(
         "file_type": path.suffix.lower().lstrip("."),
         "total_documents": len(documents),
         "total_chunks": len(chunks),
-        "status": "indexed"
+        "status": "indexed",
+        "file_hash": file_hash,
+        "duplicate": False,
     }

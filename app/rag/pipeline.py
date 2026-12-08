@@ -1,17 +1,17 @@
 
+from functools import lru_cache
+
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.runnables import (
     RunnableLambda,
-    RunnableParallel,
     RunnablePassthrough,
 )
 from langchain_core.output_parsers import StrOutputParser
-from functools import lru_cache
-from app.rag.vector_store import get_vector_store
+
 from app.services.llm import get_llm
+from app.rag.retriever import get_retriever
 
 
-# 1. Define the prompt
 prompt = ChatPromptTemplate.from_messages([
     (
         "system",
@@ -34,7 +34,6 @@ Context:
 ])
 
 
-# 2. Format retrieved documents into context
 def format_documents(documents) -> str:
     formatted_documents = []
 
@@ -54,18 +53,13 @@ def format_documents(documents) -> str:
     return "\n\n---\n\n".join(formatted_documents)
 
 
-# 3. Build the RAG chain
 @lru_cache(maxsize=1)
 def create_rag_chain():
-    vector_store = get_vector_store()
     llm = get_llm()
 
-    retriever = vector_store.as_retriever(
-        search_kwargs={"k": 5}
-    )
+    retriever = get_retriever(k=5)
 
     def retrieve_and_prepare(question: str) -> dict:
-        # Retrieve documents only once
         documents = retriever.invoke(question)
 
         return {
@@ -84,7 +78,6 @@ def create_rag_chain():
     return rag_chain
 
 
-# 4. Public function to ask questions
 def ask_question(question: str) -> dict:
     if not question.strip():
         raise ValueError("Question cannot be empty")

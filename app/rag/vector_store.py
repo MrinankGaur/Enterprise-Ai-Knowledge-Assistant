@@ -2,7 +2,7 @@
 from functools import lru_cache
 
 from langchain_chroma import Chroma
-
+from chromadb import PersistentClient
 from app.core.config import settings
 from app.services.embeddings import get_embedding_model
 
@@ -21,3 +21,17 @@ def get_vector_store() -> Chroma:
     )
 
     return vector_store
+
+@lru_cache(maxsize=1)
+def get_chroma_client():
+    return PersistentClient(
+        path=settings.CHROMA_PERSIST_DIRECTORY
+    )
+
+
+def get_document_collection():
+    client = get_chroma_client()
+
+    return client.get_or_create_collection(
+        name="enterprise_documents"
+    )
