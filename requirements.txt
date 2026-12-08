@@ -1,0 +1,33 @@
+
+# AI orchestration
+langchain
+langchain-core
+langchain-community
+langchain-groq
+langchain-chroma
+langchain-huggingface
+langchain-text-splitters
+
+# LLM embeddings
+sentence-transformers
+
+# Vector database
+chromadb
+
+# Primary database
+# PostgreSQL
+sqlalchemy
+psycopg[binary]
+
+# Backend
+fastapi
+uvicorn[standard]
+python-multipart
+
+# Configuration and environment
+pydantic-settings
+python-dotenv
+
+# Document processing
+pypdf
+docx2txt
