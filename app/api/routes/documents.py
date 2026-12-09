@@ -1,17 +1,21 @@
-
 import shutil
 from pathlib import Path
 from uuid import uuid4
 
-from fastapi import UploadFile, File
-
-from app.services.ingestion import ingest_document
-from fastapi import APIRouter, Depends, Query, HTTPException
+from fastapi import (
+    APIRouter,
+    Depends,
+    Query,
+    HTTPException,
+    UploadFile,
+    File
+)
 from sqlalchemy.orm import Session
 
 from app.db.postgres import get_db
 from app.models.document import Document
 from app.schemas.document import DocumentResponse
+from app.services.ingestion import ingest_document
 
 
 router = APIRouter(
@@ -73,6 +77,7 @@ ALLOWED_EXTENSIONS = {
     ".docx",
     ".json"
 }
+MAX_UPLOAD_SIZE = 20 * 1024 * 1024  # 20 MB
 
 @router.post("/upload")
 def upload_document(
@@ -86,8 +91,15 @@ def upload_document(
         )
 
     # Parse the file extension and validate it
-    filename = Path(file.filename)
-    extension = filename.suffix.lower()
+    filename = Path(file.filename.replace("\\", "/")).name
+
+    if not filename:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid filename"
+        )
+
+    extension = Path(filename).suffix.lower()
 
     if extension not in ALLOWED_EXTENSIONS:
         raise HTTPException(
@@ -103,8 +115,20 @@ def upload_document(
 
     try:
         # Save the uploaded file to the server
+        file_size = 0
+
         with file_path.open("wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
+            while chunk := file.file.read(1024 * 1024):
+
+                file_size += len(chunk)
+
+                if file_size > MAX_UPLOAD_SIZE:
+                    raise HTTPException(
+                        status_code=413,
+                        detail="File size exceeds the 20 MB limit"
+                    )
+
+                buffer.write(chunk)
 
         # Ingest the document
         result = ingest_document(
@@ -123,7 +147,3 @@ def upload_document(
     finally:
         shutil.rmtree(upload_dir, ignore_errors=True)
         file.file.close()
-
-    
-
-
