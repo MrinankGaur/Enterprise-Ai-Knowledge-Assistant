@@ -1,12 +1,15 @@
-from app.rag.vector_store import get_document_collection
+
 import hashlib
 from pathlib import Path
 
+from sqlalchemy.orm import Session
+
+from app.models.document import Document
+from app.rag.vector_store import get_document_collection
+
 
 def calculate_file_hash(file_path: str) -> str:
-    """
-    Calculate the SHA-256 hash of a file.
-    """
+    """Calculate the SHA-256 hash of a file."""
 
     path = Path(file_path)
 
@@ -22,11 +25,24 @@ def calculate_file_hash(file_path: str) -> str:
     return sha256.hexdigest()
 
 
+def find_existing_document(
+    db: Session,
+    file_hash: str
+) -> dict | None:
 
-from app.rag.vector_store import get_vector_store
+    # 1. Check PostgreSQL first
+    document = db.query(Document).filter(
+        Document.file_hash == file_hash
+    ).first()
 
+    if document:
+        return {
+            "document_id": document.document_id,
+            "filename": document.filename,
+            "file_hash": document.file_hash
+        }
 
-def find_existing_document(file_hash: str) -> dict | None:
+    # 2. Temporary fallback for older ChromaDB documents
     collection = get_document_collection()
 
     results = collection.get(

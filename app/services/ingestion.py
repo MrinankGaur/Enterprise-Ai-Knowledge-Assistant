@@ -29,7 +29,10 @@ def ingest_document(
     file_hash = calculate_file_hash(str(path))
 
     # Check for duplicate
-    existing_document = find_existing_document(file_hash)
+    existing_document = find_existing_document(
+        db=db,
+        file_hash=file_hash
+    )
 
     if existing_document:
         print(f"Duplicate check: {time.perf_counter() - start:.2f}s")
