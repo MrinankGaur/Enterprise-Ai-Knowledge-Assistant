@@ -1,4 +1,4 @@
-
+import json
 from pathlib import Path
 
 from langchain_community.document_loaders import (
@@ -9,6 +9,8 @@ from langchain_community.document_loaders import (
     JSONLoader,
 )
 from langchain_core.documents import Document
+from zipfile import BadZipFile
+from pypdf.errors import PdfReadError
 
 
 def document_loader(file_path: str) -> list[Document]:
@@ -46,4 +48,16 @@ def document_loader(file_path: str) -> list[Document]:
                 f"Unsupported file type: {path.suffix}"
             )
 
-    return loader.load()
+    try:
+        return loader.load()
+
+    except (
+    PdfReadError,
+    UnicodeDecodeError,
+    BadZipFile,
+    ValueError,
+    json.JSONDecodeError
+    ) as error:
+        raise ValueError(
+            f"Invalid or corrupted document: {path.name}"
+        ) from error

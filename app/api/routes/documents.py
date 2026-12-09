@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.db.postgres import get_db
 from app.models.document import Document
-from app.schemas.document import DocumentResponse
+from app.schemas.document import DocumentResponse, UploadResponse
 from app.services.ingestion import ingest_document
 
 
@@ -79,7 +79,7 @@ ALLOWED_EXTENSIONS = {
 }
 MAX_UPLOAD_SIZE = 20 * 1024 * 1024  # 20 MB
 
-@router.post("/upload")
+@router.post("/upload", response_model=UploadResponse)
 def upload_document(
     file: UploadFile = File(...),
     db: Session = Depends(get_db)
