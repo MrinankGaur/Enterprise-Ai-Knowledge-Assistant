@@ -1,8 +1,8 @@
-
+from app.models.document import Document
 from pathlib import Path
 from uuid import uuid4, uuid5, NAMESPACE_URL
 import time
-
+from sqlalchemy.orm import Session
 from app.services.document_loader import document_loader
 from app.services.text_splitter import split_documents
 from app.rag.vector_store import get_vector_store
@@ -14,6 +14,7 @@ from app.services.document_manager import (
 
 def ingest_document(
     file_path: str,
+    db: Session,
     document_id: str | None = None
 ) -> dict:
 
@@ -79,6 +80,16 @@ def ingest_document(
 
     vector_store.delete(where={"document_id": document_id})
     vector_store.add_documents(chunks, ids=chunk_ids)
+    db_document = Document(
+        document_id=document_id,
+        filename=path.name,
+        file_type=path.suffix.lower().lstrip("."),
+        file_hash=file_hash
+    )
+
+    db.add(db_document)
+    db.commit()
+    db.refresh(db_document)
 
     print(f"Embedding + storage: {time.perf_counter() - t4:.2f}s")
     print(f"Total time: {time.perf_counter() - start:.2f}s")
