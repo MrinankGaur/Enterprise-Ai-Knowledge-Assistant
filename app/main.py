@@ -4,10 +4,14 @@ from pydantic import BaseModel
 
 from app.rag.pipeline import ask_question
 
+from app.api.routes.documents import router as documents_router
+
 app = FastAPI(
     title="Enterprise AI Knowledge Assistant",
     version="1.0.0"
 )
+
+app.include_router(documents_router)
 
 
 class QuestionRequest(BaseModel):

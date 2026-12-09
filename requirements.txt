@@ -8,18 +8,17 @@ langchain-chroma
 langchain-huggingface
 langchain-text-splitters
 
-# LLM embeddings
+# LLM and embeddings
 sentence-transformers
 
 # Vector database
 chromadb
 
 # Primary database
-# PostgreSQL
 sqlalchemy
 psycopg[binary]
 
-# Backend
+# Backend and API
 fastapi
 uvicorn[standard]
 python-multipart
@@ -31,5 +30,7 @@ python-dotenv
 # Document processing
 pypdf
 docx2txt
-
 jq
+
+# Testing
+pytest
