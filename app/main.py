@@ -12,6 +12,7 @@ app = FastAPI(
 
 class QuestionRequest(BaseModel):
     question: str
+    document_id: str | None = None
 
 
 @app.get("/")
@@ -25,7 +26,10 @@ def health_check():
 @app.post("/ask")
 def ask(request: QuestionRequest):
     try:
-        return ask_question(request.question)
+        return ask_question(
+            request.question,
+            request.document_id
+        )
     except ValueError as error:
         raise HTTPException(
             status_code=400,

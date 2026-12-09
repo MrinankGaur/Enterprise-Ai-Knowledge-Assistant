@@ -57,9 +57,16 @@ def format_documents(documents) -> str:
 def create_rag_chain():
     llm = get_llm()
 
-    retriever = get_retriever(k=5)
 
-    def retrieve_and_prepare(question: str) -> dict:
+    def retrieve_and_prepare(inputs: dict) -> dict:
+        question = inputs["question"]
+        document_id = inputs.get("document_id")
+
+        retriever = get_retriever(
+            k=5,
+            document_id=document_id    
+        )
+        
         documents = retriever.invoke(question)
 
         return {
@@ -78,12 +85,16 @@ def create_rag_chain():
     return rag_chain
 
 
-def ask_question(question: str) -> dict:
+
+def ask_question(question: str, document_id: str | None = None) -> dict:
     if not question.strip():
         raise ValueError("Question cannot be empty")
 
     rag_chain = create_rag_chain()
-    result = rag_chain.invoke(question)
+    result = rag_chain.invoke({
+        "question": question,
+        "document_id": document_id
+    })
 
     return {
         "question": question,

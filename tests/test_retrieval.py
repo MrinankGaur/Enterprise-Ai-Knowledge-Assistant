@@ -1,25 +1,43 @@
 
-from app.rag.vector_store import get_vector_store
+from app.rag.retriever import retrieve_documents
 
 
-def test_retrieval():
-    vector_store = get_vector_store()
+query = "What information is available in this document?"
 
-    query = "What information is available about Mrinank?"
+# Test 1: Global retrieval
+print("\n--- GLOBAL RETRIEVAL ---")
 
-    results = vector_store.similarity_search(
-        query,
-        k=3
-    )
+global_docs = retrieve_documents(query, k=5)
 
-    print("\nRetrieved documents:\n")
-
-    for index, document in enumerate(results, start=1):
-        print(f"Result {index}")
-        print(document.page_content)
-        print("Metadata:", document.metadata)
-        print("-" * 50)
+for doc in global_docs:
+    print("Filename:", doc.metadata.get("filename"))
+    print("Document ID:", doc.metadata.get("document_id"))
+    print("Content:", doc.page_content[:150])
+    print("-" * 50)
 
 
-if __name__ == "__main__":
-    test_retrieval()
+# Test 2: Document-specific retrieval
+document_id = "6a8f296c-be84-4583-859c-7e4780d72774" # doc id of Mrinank_Gaur_CS_Resume.pdf
+
+print("\n--- DOCUMENT-SPECIFIC RETRIEVAL ---")
+
+filtered_docs = retrieve_documents(
+    query,
+    k=5,
+    document_id=document_id
+)
+
+for doc in filtered_docs:
+    print("Filename:", doc.metadata.get("filename"))
+    print("Document ID:", doc.metadata.get("document_id"))
+    print("Content:", doc.page_content[:150])
+    print("-" * 50)
+
+
+# Test 3: Verify filtering
+assert all(
+    doc.metadata.get("document_id") == document_id
+    for doc in filtered_docs
+), "Metadata filtering failed!"
+
+print("Metadata filtering verified!")
