@@ -9,7 +9,7 @@ def test_ingestion():
 
     try:
         result = ingest_document(
-            file_path="data/uploads/test_data.txt",
+            file_path="data/uploads/test_data_1.txt",
             db=db
         )
 

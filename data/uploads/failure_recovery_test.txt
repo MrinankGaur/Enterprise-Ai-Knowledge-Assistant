@@ -1,0 +1,2 @@
+This document is exclusively for testing ingestion failure recovery.
+It contains unique content to ensure it is not detected as a duplicate.

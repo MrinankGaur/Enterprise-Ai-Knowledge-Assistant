@@ -1,3 +1,4 @@
+import logging
 from app.models.document import Document
 from pathlib import Path
 from uuid import uuid4, uuid5, NAMESPACE_URL
@@ -11,6 +12,9 @@ from app.services.document_manager import (
     find_existing_document,
 )
 
+
+
+logger = logging.getLogger(__name__)
 
 def ingest_document(
     file_path: str,
@@ -79,23 +83,51 @@ def ingest_document(
     print(f"Vector store initialization: {time.perf_counter() - t3:.2f}s")
 
     # Index documents
+    
+    # Index documents
+   
+    # Index documents
     t4 = time.perf_counter()
 
-    vector_store.delete(where={"document_id": document_id})
-    vector_store.add_documents(chunks, ids=chunk_ids)
-    db_document = Document(
-        document_id=document_id,
-        filename=path.name,
-        file_type=path.suffix.lower().lstrip("."),
-        file_hash=file_hash
-    )
+    try:
+        # Store chunks in ChromaDB
+        vector_store.add_documents(chunks, ids=chunk_ids)
 
-    db.add(db_document)
-    db.commit()
-    db.refresh(db_document)
+        # Register document in PostgreSQL
+        db_document = Document(
+            document_id=document_id,
+            filename=path.name,
+            file_type=path.suffix.lower().lstrip("."),
+            file_hash=file_hash
+        )
+
+        db.add(db_document)
+        db.commit()
+
+    except Exception:
+        db.rollback()
+
+        try:
+            vector_store.delete(
+                where={"document_id": document_id}
+            )
+
+            logger.warning(
+                "Removed ChromaDB vectors for failed ingestion: %s",
+                document_id
+            )
+
+        except Exception:
+            logger.exception(
+                "Failed to clean up ChromaDB vectors: %s",
+                document_id
+            )
+
+        raise
 
     print(f"Embedding + storage: {time.perf_counter() - t4:.2f}s")
-    print(f"Total time: {time.perf_counter() - start:.2f}s")
+
+
 
     return {
         "document_id": document_id,
