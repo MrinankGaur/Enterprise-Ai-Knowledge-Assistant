@@ -1,8 +1,37 @@
+
 @import "tailwindcss";
 
+/* =====================================
+   MONOCHROME DESIGN SYSTEM
+===================================== */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: dark;
+
+  /* Backgrounds */
+  --background: #090909;
+  --sidebar: #0d0d0d;
+  --surface: #111111;
+  --surface-raised: #181818;
+  --surface-hover: #202020;
+
+  /* Borders */
+  --border: #262626;
+  --border-subtle: #1c1c1c;
+
+  /* Typography */
+  --foreground: #f5f5f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+
+  /* Interactive elements */
+  --accent: #e5e5e5;
+  --accent-hover: #ffffff;
+
+  /* Status */
+  --success: #a3a3a3;
+  --danger: #ef8b8b;
+  --warning: #d4b477;
 }
 
 @theme inline {
@@ -12,15 +41,87 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* =====================================
+   BASE
+===================================== */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* =====================================
+   SCROLLBARS
+===================================== */
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #383838 transparent;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #383838;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #505050;
+}
+
+/* =====================================
+   INTERACTIVE ELEMENTS
+===================================== */
+
+button,
+a,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #a3a3a3;
+  outline-offset: 3px;
+}
+
+/* =====================================
+   SELECTION
+===================================== */
+
+::selection {
+  background: #525252;
+  color: #ffffff;
 }
