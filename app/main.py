@@ -5,6 +5,7 @@ from pydantic import BaseModel
 
 from app.rag.pipeline import ask_question
 from app.api.routes.documents import router as documents_router
+from app.api.routes.conversations import router as conversations_router
 
 app = FastAPI(
     title="Enterprise AI Knowledge Assistant",
@@ -25,7 +26,7 @@ app.add_middleware(
 )
 
 app.include_router(documents_router)
-
+app.include_router(conversations_router)
 
 class QuestionRequest(BaseModel):
     question: str

@@ -1,6 +1,10 @@
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
+// -------------------------
+// Existing types
+// -------------------------
+
 export type Source = {
   filename: string;
   document_id: string;
@@ -31,6 +35,43 @@ export type UploadResponse = {
   total_chunks: number | null;
 };
 
+// -------------------------
+// Conversation types
+// -------------------------
+
+export type Conversation = {
+  conversation_id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Message = {
+  message_id: string;
+  role: "user" | "assistant";
+  content: string;
+  sources: Source[] | null;
+  created_at: string;
+};
+
+export type ConversationDetail = Conversation & {
+  messages: Message[];
+};
+
+export type ConversationCreate = {
+  title?: string;
+};
+
+export type MessageCreate = {
+  role: "user" | "assistant";
+  content: string;
+  sources?: Source[] | null;
+};
+
+// -------------------------
+// Response handler
+// -------------------------
+
 async function handleResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
     const errorData = await response.json().catch(() => null);
@@ -43,15 +84,23 @@ async function handleResponse<T>(response: Response): Promise<T> {
   return response.json();
 }
 
-export async function askQuestion(
-  question: string,
-  documentId?: string
-): Promise<AskResponse> {
+function getApiUrl(): string {
   if (!API_URL) {
     throw new Error("API URL is not configured");
   }
 
-  const response = await fetch(`${API_URL}/ask`, {
+  return API_URL;
+}
+
+// -------------------------
+// Existing RAG API
+// -------------------------
+
+export async function askQuestion(
+  question: string,
+  documentId?: string
+): Promise<AskResponse> {
+  const response = await fetch(`${getApiUrl()}/ask`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -65,12 +114,12 @@ export async function askQuestion(
   return handleResponse<AskResponse>(response);
 }
 
-export async function getDocuments(): Promise<Document[]> {
-  if (!API_URL) {
-    throw new Error("API URL is not configured");
-  }
+// -------------------------
+// Existing document API
+// -------------------------
 
-  const response = await fetch(`${API_URL}/documents/`);
+export async function getDocuments(): Promise<Document[]> {
+  const response = await fetch(`${getApiUrl()}/documents/`);
 
   return handleResponse<Document[]>(response);
 }
@@ -78,17 +127,89 @@ export async function getDocuments(): Promise<Document[]> {
 export async function uploadDocument(
   file: File
 ): Promise<UploadResponse> {
-  if (!API_URL) {
-    throw new Error("API URL is not configured");
-  }
-
   const formData = new FormData();
   formData.append("file", file);
 
-  const response = await fetch(`${API_URL}/documents/upload`, {
+  const response = await fetch(`${getApiUrl()}/documents/upload`, {
     method: "POST",
     body: formData,
   });
 
   return handleResponse<UploadResponse>(response);
+}
+
+// -------------------------
+// Conversation API
+// -------------------------
+
+// Create a new conversation
+export async function createConversation(
+  data: ConversationCreate = {}
+): Promise<Conversation> {
+  const response = await fetch(`${getApiUrl()}/conversations/`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(data),
+  });
+
+  return handleResponse<Conversation>(response);
+}
+
+// Get all conversations
+export async function getConversations(): Promise<Conversation[]> {
+  const response = await fetch(`${getApiUrl()}/conversations/`);
+
+  return handleResponse<Conversation[]>(response);
+}
+
+// Get one conversation with its messages
+export async function getConversation(
+  conversationId: string
+): Promise<ConversationDetail> {
+  const response = await fetch(
+    `${getApiUrl()}/conversations/${conversationId}`
+  );
+
+  return handleResponse<ConversationDetail>(response);
+}
+
+// Save a message to a conversation
+export async function addMessage(
+  conversationId: string,
+  data: MessageCreate
+): Promise<Message> {
+  const response = await fetch(
+    `${getApiUrl()}/conversations/${conversationId}/messages`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    }
+  );
+
+  return handleResponse<Message>(response);
+}
+
+// Delete a conversation
+export async function deleteConversation(
+  conversationId: string
+): Promise<void> {
+  const response = await fetch(
+    `${getApiUrl()}/conversations/${conversationId}`,
+    {
+      method: "DELETE",
+    }
+  );
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null);
+
+    throw new Error(
+      errorData?.detail || `Request failed: ${response.status}`
+    );
+  }
 }
